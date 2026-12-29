@@ -1,72 +1,10 @@
-# TALOS Sandbox — BUILD CONTRACT (authoritative)
+# TALOS Sandbox specification
 
-This file is the single source of truth for every component. Every module, transcript,
-and the front-end must conform to the exact names, shapes, and routes below. When in
-doubt, this file wins over prose in `TALOS_SANDBOX.md`.
+Names, data shapes and routes used by the backend, the scenario files and the dashboard.
 
-The product: a single-page dashboard + FastAPI backend that lets a hackathon judge drive
-a demo of the real TALOS multi-agent rollout system against a **simulated fleet**.
-Default mode is **replay** (recorded real-agent runs, zero external deps, bulletproof).
-Optional mode is **live** (real OpenAI agents against the sim fleet, heavily guardrailed).
-
-The honesty rule is load-bearing: the fleet is simulated, the agents are real. Say so,
-visibly, everywhere. A persistent `SANDBOX — simulated fleet · real agents` badge and a
-"Watch it run on real VMs → [video]" link must be present on the dashboard.
-
-This is the **OpenAI** Agentic AI Hackathon — the live agent layer uses the OpenAI API,
-not any other provider.
-
----
-
-## 1. Repository layout & file ownership
-
-```
-TALOS-Sandbox/
-├── README.md                    [G]  what it is, quickstart, modes, honesty note
-├── CONTRACT.md                  [me] this file (already written — do not modify)
-├── DEPLOY.md                    [G]  VPS runbook (Docker, Caddy, TLS, env)
-├── AT-HOME.md                   [G]  what to wire before shipping (real agents, video URL, domain)
-├── docker-compose.yml           [F]  app + caddy, one stack
-├── Dockerfile                   [F]  python:3.12-slim, install reqs, run uvicorn
-├── Caddyfile                    [F]  reverse proxy + automatic HTTPS to talos.<domain>
-├── requirements.txt             [F]  fastapi, uvicorn[standard], pydantic>=2, openai>=1.40, sse-starlette, python-dotenv, pytest
-├── .env.example                 [F]  every env var referenced anywhere, with safe defaults
-├── .gitignore                   [F]  .env, __pycache__, *.pyc, .pytest_cache, venv
-├── Makefile                     [F]  dev/run/test/record/up/down targets
-├── app/
-│   ├── __init__.py              [B]
-│   ├── main.py                  [B]  FastAPI app: routes, static mount, SSE, scenarios, audit, live gate, healthz
-│   ├── replay.py                [B]  load+validate transcripts; audit hash-chain compute/verify
-│   ├── live.py                  [C]  live-run orchestration + ALL §9 guardrails
-│   ├── models.py                [A]  pydantic models for events, transcripts, host state, gate results
-│   └── agents/
-│       ├── __init__.py          [C]  agent interface + run_live(directive, backend, emit) entrypoint
-│       └── reference_openai.py  [C]  reference OpenAI Planner/Critic/Monitor/Executor (the SWAP POINT)
-├── tools/                       ← the fleet-backend swap point (spec §2)
-│   ├── __init__.py              [A]  get_backend(name) selector
-│   ├── sim_backend.py           [A]  SimFleet + the typed tool functions (sandbox)
-│   ├── winrm_backend.py         [A]  placeholder — real impl lives in the TALOS core repo
-│   └── gates.py                 [A]  deterministic gate evaluation (shared with real system)
-├── replays/
-│   ├── s1_clean_rollout.json    [E]
-│   ├── s2_block_bad_plan.json   [E]
-│   ├── s3_catch_regression.json [E]
-│   ├── s3b_escape_to_ring.json  [E]
-│   └── s4_verify_audit.json     [E]
-├── static/
-│   ├── index.html               [D]
-│   ├── style.css                [D]
-│   └── app.js                   [D]
-├── scripts/
-│   └── record_replays.py        [C]  run real agents vs sim, dump transcripts to replays/
-└── tests/
-    ├── test_gates.py            [A]
-    ├── test_sim_backend.py      [A]
-    └── test_replay_schema.py    [B]
-```
-
-Letters = the build agent that owns each file. Agents write ONLY their files. Cross-module
-references are resolved at runtime via the signatures below, so parallel authoring is safe.
+The fleet is simulated. The curated scenarios are scripted. Optional live mode calls a real
+OpenAI model through a reference adapter in this repo. It does not run the agent code from the
+TALOS core repo.
 
 ---
 
@@ -160,7 +98,7 @@ The front-end MUST handle every type above. Unknown types render as a generic fe
 - `audit_records[]`: append-only list. Authors provide only `{id, action, actor, ts}` —
   the server computes the hash chain (§6), so hashes are NOT stored in the file.
 - An event with `type:"approval_required"` is an interactive gate: in replay, the player
-  pauses there until the judge clicks Approve.
+  pauses there until the viewer clicks Approve.
 
 Scenario content requirements (each transcript must actually demonstrate its moment):
 - **s1 Clean rollout**: directive(routine 2.1.4) → topology → plan(canary→ring1, soak) →
@@ -287,7 +225,7 @@ A public endpoint backed by a personal OpenAI key is a real cost/abuse surface. 
 owns an in-process `LiveGate` (single instance) enforcing, on every `POST /api/live/run`:
 
 1. **Global budget kill-switch**: track cumulative estimated USD spend; if `spend >= LIVE_BUDGET_CAP`
-   (env, default `25.0`), refuse with `fallback_scenario` (graceful → judge gets a replay).
+   (env, default `25.0`), refuse with `fallback_scenario` (the visitor gets a scripted scenario).
 2. **Global rate limit**: at most `LIVE_RUNS_PER_HOUR` (env, default `20`) accepted runs/hour across all callers.
 3. **Per-session limit**: a session cookie/id gets at most `LIVE_RUNS_PER_SESSION` (env, default `3`) runs.
 4. **Input bounds**: reject `directive` longer than `LIVE_MAX_DIRECTIVE_CHARS` (env, default `500`); strip control chars.
@@ -315,7 +253,7 @@ clearly labeled the SWAP POINT for the real TALOS agents. It must degrade gracef
 ## 10. Front-end behavior contract (`static/`)
 
 Single dark page, vanilla HTML/CSS/JS (no build step). Components:
-- **Header**: title, persistent badge `SANDBOX — simulated fleet · real agents`, and a
+- **Header**: title, persistent badge `SANDBOX: simulated fleet, scripted scenarios`, and a
   prominent link `Watch it run on real VMs → [video]` (href = env-injected or a clear
   `REPLACE_WITH_VIDEO_URL` placeholder).
 - **Scenario picker**: buttons for s1, s2, s3, s3b, s4 (name + one-line moment).
@@ -337,7 +275,7 @@ Single dark page, vanilla HTML/CSS/JS (no build step). Components:
 - **Audit panel**: lists audit records for the current scenario; a `Verify` button →
   `/api/audit/{id}/verify` (shows chain OK); a `Tamper a record` control → calls verify with
   `?tamper=K` and shows the chain FAILING at record K, highlighting the broken link.
-- **Mode label**: always shows whether the feed is `Replaying a recorded run` or
+- **Mode label**: always shows whether the feed is `Scripted scenario` or
   `Live — real model against the simulated fleet`.
 
 Robustness bar: "can't fall over when mashed." Guard every fetch; never throw on an unknown
@@ -359,7 +297,7 @@ event type; the replay path must work with the API up and the model/network down
 | `LIVE_RUNS_PER_HOUR` | `20` | global accepted live runs/hour |
 | `LIVE_RUNS_PER_SESSION` | `3` | per-session live runs |
 | `LIVE_MAX_DIRECTIVE_CHARS` | `500` | input bound |
-| `VIDEO_URL` | `REPLACE_WITH_VIDEO_URL` | demo video link injected into the page |
+| `VIDEO_URL` | (unset) | optional demo video link; hidden when unset |
 | `TALOS_DOMAIN` | `talos.example.com` | subdomain for Caddy TLS |
 
 ---
@@ -371,7 +309,5 @@ event type; the replay path must work with the API up and the model/network down
   computed on the fly.
 - Determinism: replay is fully deterministic. Sim noise is small and bounded; gate boundaries
   are crisp so demos are repeatable.
-- Every file an agent writes must be syntactically complete and import-consistent with the
-  signatures in this contract. No placeholders except the explicitly-named swap points
-  (`winrm_backend.py`, the real-agents TODO in `reference_openai.py`, `VIDEO_URL`).
+- Known placeholders: `winrm_backend.py` and the adapter in `reference_openai.py`.
 - Keep it shippable: `docker compose up` must serve the replay sandbox with no secrets set.

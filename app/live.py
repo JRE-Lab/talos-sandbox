@@ -96,7 +96,7 @@ class LiveRefused(Exception):
     """Raised by :meth:`LiveGate.start_run` when a guardrail blocks a live run.
 
     Carries a ``fallback_scenario`` (a replay id like ``"s1"``) so the front-end
-    can offer the judge a recorded run instead. ``main.py`` turns this into an
+    can offer the visitor a scripted scenario instead. ``main.py`` turns this into an
     HTTP 429 with ``{reason, fallback_scenario}``.
     """
 
@@ -225,14 +225,14 @@ class LiveGate:
             if self.spend >= self.cap:
                 raise LiveRefused(
                     f"Live budget cap reached (${self.spend:.2f} of ${self.cap:.2f}). "
-                    "Falling back to a recorded run.",
+                    "Falling back to a scripted scenario.",
                     self._fallback_scenario,
                 )
 
             # --- §9.5 concurrency guard ----------------------------------- #
             if self._busy:
                 raise LiveRefused(
-                    "A live run is already in progress. Try a recorded scenario, "
+                    "A live run is already in progress. Try a scripted scenario, "
                     "or retry in a moment.",
                     self._fallback_scenario,
                 )
@@ -243,7 +243,7 @@ class LiveGate:
             if len(self._accept_times) >= self.runs_per_hour:
                 raise LiveRefused(
                     f"Global live rate limit reached ({self.runs_per_hour}/hour). "
-                    "Falling back to a recorded run.",
+                    "Falling back to a scripted scenario.",
                     self._fallback_scenario,
                 )
 
@@ -253,7 +253,7 @@ class LiveGate:
             if used >= self.runs_per_session:
                 raise LiveRefused(
                     f"Per-session live limit reached ({self.runs_per_session} runs). "
-                    "Falling back to a recorded run.",
+                    "Falling back to a scripted scenario.",
                     self._fallback_scenario,
                 )
 

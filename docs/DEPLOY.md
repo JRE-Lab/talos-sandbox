@@ -1,17 +1,14 @@
-# DEPLOY.md — TALOS Sandbox VPS runbook
+# Deploying the sandbox
 
-How to put the sandbox on a public URL behind automatic HTTPS, so it can be pasted into the
-submission's Live Agent Link field. The whole stack is one `docker compose` invocation:
-**app (FastAPI/uvicorn) + Caddy (reverse proxy + automatic TLS)**.
-
-> Replay mode needs no secrets and no external services. You can deploy the entire judge
-> experience with nothing but a domain. Live mode is opt-in and covered at the end.
+Runs the app behind Caddy with automatic HTTPS. The stack is one `docker compose` command.
+Scripted mode needs no secrets and no outside services. This guide has not been re-tested on a
+fresh server since it was written.
 
 ---
 
 ## 1. Prerequisites
 
-- A Linux VPS you control (see §7 on whether to reuse the existing Kalshi box).
+- A Linux server you control.
 - **Docker Engine + the Compose plugin** (`docker compose`, not the legacy `docker-compose`).
 - **A domain** you can add a DNS record to. The sandbox is served at a subdomain
   `talos.<yourdomain>` and Caddy provisions a TLS cert for exactly that name.
@@ -104,7 +101,7 @@ curl -s https://talos.<yourdomain>/healthz
 
 Then in a browser open **`https://talos.<yourdomain>/`** and confirm:
 
-- the **`SANDBOX — simulated fleet · real agents`** badge is present,
+- the **`SANDBOX: simulated fleet, scripted scenarios`** badge is present,
 - the **`Watch it run on real VMs → [video]`** link is present (and points at your video if
   you set `VIDEO_URL`),
 - the six scenario buttons (`s1`, `s2`, `s3`, `s3b`, `s3c`, `s4`) load and step through,
@@ -121,7 +118,7 @@ curl -s https://talos.<yourdomain>/api/scenarios | head
 
 ## 6. Enabling live mode safely (optional)
 
-Live mode runs the real OpenAI agents against the sim backend on a judge's own directive. It
+Live mode runs the OpenAI reference agents against the sim backend on a visitor's own directive. It
 is a real cost/abuse surface, so it is **off by default** and stays hidden until **both** of
 these are true:
 
@@ -153,7 +150,7 @@ curl -s https://talos.<yourdomain>/api/live/status
 The `LiveGate` enforces, on every `POST /api/live/run`: the global budget kill-switch, the
 global and per-session rate limits, the directive length bound (with control chars stripped),
 and a single-run concurrency lock. Any refusal returns a reason **and** a `fallback_scenario`
-so the judge still gets a recorded run rather than an error. The gate is fail-safe — any
+so the visitor still gets a scripted scenario instead of an error. The gate is fail-safe — any
 uncertainty about spend or capacity means it refuses to go live and falls back to replay.
 
 **Key hygiene:** the key lives only in the VPS `.env` (which is gitignored and not baked into
@@ -169,7 +166,7 @@ update `.env` and `docker compose up -d` again. To turn live mode back off, set
   `docker-compose.yml`), so the app and Caddy come back after a crash or a host reboot.
 - **The replay path has no external dependencies.** Transcripts are JSON files baked into the
   image and the audit chain is computed in-process with `hashlib`. There is no database, no
-  outbound network call, and no API key needed for replay. So the judge experience stays up
+  outbound network call, and no API key needed for replay. So the scripted demo stays up
   **regardless** of OpenAI API state, rate limits, or network weather — the path that can
   call out (live mode) is exactly the path that is optional and gated.
 - **Health check.** `/healthz` returns `{"status":"ok"}`; wire it into compose's healthcheck
@@ -190,38 +187,3 @@ To take it down:
 ```bash
 docker compose down
 ```
-
----
-
-## 8. Reuse the Kalshi VPS, or stand up a separate box? (spec §9 open item)
-
-The spec leaves this as an open item to confirm before deploy. The footprint is small (one
-Python container + Caddy, replay path is in-memory JSON), so headroom is rarely the blocker —
-but **confirm it explicitly** rather than assuming:
-
-**Check headroom on the existing box** (the Kalshi ensemble VPS):
-
-```bash
-free -h                 # spare RAM — the app idles in the low hundreds of MB
-df -h /                 # spare disk for the image + Caddy cert volume
-docker ps               # what's already running / port pressure
-nproc                   # CPU count
-cat /etc/os-release     # confirm the Linux flavor for exact steps
-```
-
-**Decision guide:**
-
-- **Reuse the Kalshi box if:** ports **80 and 443 are free** (or you can run Caddy on the
-  existing reverse proxy), there is spare RAM/disk per the checks above, and the Kalshi
-  workload is not latency-sensitive enough that a second container disturbs it. This is the
-  cheapest path and the ops are already familiar.
-- **Stand up a separate box if:** the Kalshi system already owns 80/443 with its own proxy
-  you don't want to reconfigure, the box is tight on resources, or you want the public,
-  judge-facing endpoint isolated from the trading system on principle (recommended if in
-  doubt — blast-radius isolation for a public URL is worth a cheap separate droplet).
-
-Either way, record the chosen box and its Linux flavor so the exact deploy steps above (Docker
-install, firewall rules) match the distro. If the existing proxy is nginx rather than fresh
-Caddy, you can instead proxy `talos.<yourdomain>` from that nginx to the app container's port
-and skip the Caddy service — but the default, simplest path is the bundled Caddy with
-automatic TLS.

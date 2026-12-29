@@ -1,4 +1,4 @@
-"""Tests for tools.gates (CONTRACT §8).
+"""Tests for tools.gates (SPEC §8).
 
 Covers the pass/fail boundaries for every threshold:
   * memory just under / just over 1500

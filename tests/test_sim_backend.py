@@ -1,4 +1,4 @@
-"""Tests for tools.sim_backend.SimFleet (CONTRACT §2, §7, §8).
+"""Tests for tools.sim_backend.SimFleet (SPEC §2, §7, §8).
 
 Uses an injected deterministic clock so sim-time is fully controllable and the
 gate boundaries are crisp and repeatable.

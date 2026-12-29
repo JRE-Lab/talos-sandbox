@@ -1,6 +1,6 @@
 """FastAPI application — routes, static mount, SSE, scenarios, audit, live gate.
 
-Implements EXACTLY the CONTRACT §5 HTTP surface. The replay path has zero runtime
+Implements EXACTLY the SPEC §5 HTTP surface. The replay path has zero runtime
 dependencies (no model, no network); the live path is wired to ``app.live`` and is
 imported **lazily and defensively** so the app still boots for replay-only use even
 when the OpenAI deps or key are absent.
@@ -46,7 +46,7 @@ REPO_ROOT: Path = Path(__file__).resolve().parent.parent
 STATIC_DIR: Path = REPO_ROOT / "static"
 
 SESSION_COOKIE: str = "talos_sid"
-SSE_HEARTBEAT_S: int = 15  # CONTRACT §5: heartbeat comment every 15s.
+SSE_HEARTBEAT_S: int = 15  # SPEC §5: heartbeat comment every 15s.
 
 VIDEO_URL_PLACEHOLDER: str = "REPLACE_WITH_VIDEO_URL"
 

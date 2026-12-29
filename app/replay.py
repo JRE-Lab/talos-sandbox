@@ -1,9 +1,9 @@
-"""Replay engine — load + validate recorded transcripts and compute the audit chain.
+"""Replay engine — load + validate scripted transcripts and compute the audit chain.
 
 Owns:
   * Discovery / loading / validation of ``replays/*.json`` against ``app.models``.
   * ``list_scenarios`` / ``get_scenario`` for the HTTP layer.
-  * The sandbox-local, tamper-evident audit hash chain (CONTRACT §6).
+  * The sandbox-local, tamper-evident audit hash chain (SPEC §6).
 
 Replay mode has **zero runtime dependencies** beyond the standard library + pydantic:
 no network, no model, no database. It cannot fall over.
@@ -72,7 +72,7 @@ def _validate_with_models(raw: Dict[str, Any]) -> Dict[str, Any]:
     look for a small set of conventional names and use the first that exists.
     If none is found (or the import fails — e.g. during parallel authoring), we
     fall back to the structural validation in :func:`_validate_structure`, which
-    enforces exactly the CONTRACT §4 schema. The structural pass always runs too,
+    enforces exactly the SPEC §4 schema. The structural pass always runs too,
     so the guarantees the rest of the system relies on hold regardless.
     """
     try:
@@ -109,7 +109,7 @@ def _validate_with_models(raw: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _validate_structure(raw: Dict[str, Any]) -> Dict[str, Any]:
-    """Enforce the CONTRACT §4 transcript schema with stdlib-only checks."""
+    """Enforce the SPEC §4 transcript schema with stdlib-only checks."""
     if not isinstance(raw, dict):
         raise TranscriptValidationError("transcript root must be a JSON object")
 
@@ -212,7 +212,7 @@ def get_scenario(scenario_id: str) -> Optional[Dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# Audit hash chain (CONTRACT §6)
+# Audit hash chain (SPEC §6)
 # ---------------------------------------------------------------------------
 
 

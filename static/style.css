@@ -37,7 +37,7 @@
   --sans:          system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* judge guidance: tagline + coach bar + start-here marker */
+/* visitor guidance: tagline + coach bar + start-here marker */
 .brand-tagline { align-self: center; margin-left: 6px; color: var(--text-faint); font: 500 11px/1 var(--mono); letter-spacing: .03em; }
 @media (max-width: 1000px) { .brand-tagline { display: none; } }
 .coach { display: flex; align-items: center; gap: 10px; margin: 12px 20px 0; padding: 9px 14px;
@@ -665,3 +665,4 @@ h2 {
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #20293d; border-radius: 6px; border: 2px solid var(--bg-2); }
 ::-webkit-scrollbar-track { background: transparent; }
+.video-link[hidden] { display: none; }

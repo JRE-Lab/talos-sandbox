@@ -1,4 +1,4 @@
-"""Deterministic gate evaluation (CONTRACT §8).
+"""Deterministic gate evaluation (SPEC §8).
 
 This module is the pass/fail boundary for the rollout gates. It is conceptually
 shared with the real TALOS system: gate evaluation does not care whether the
@@ -96,7 +96,7 @@ def evaluate(gate: str, metrics: dict) -> dict:
 
 
 def health_color(gate: str, metrics: dict) -> str:
-    """Derive a health color from the gate thresholds (CONTRACT §8 helper).
+    """Derive a health color from the gate thresholds (SPEC §8 helper).
 
     The pass/fail boundary is exactly :func:`evaluate`. This helper adds an
     "approaching" band so tiles can show ``amber`` before a hard ``red`` fail:

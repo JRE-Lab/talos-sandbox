@@ -44,10 +44,10 @@ Each file conforms to the §4 transcript schema::
 The server computes the audit hash chain at request time, so hashes are NOT
 written here (per §4/§6).
 
-Note: the canonical replays/s1..s4 transcripts are authored by hand (agent E) to
+Note: the canonical replays/s1..s4 transcripts are authored by hand to
 guarantee they demonstrate each "moment" exactly. This recorder is the tool that
-lets those transcripts be *regenerated* from agent runs, and is the path the team
-uses once the real TALOS agents are wired in behind ``run_live``.
+lets those transcripts be *regenerated* from agent runs, and would be the way to
+record the TALOS core agents if they are wired in behind ``run_live``.
 """
 
 from __future__ import annotations
