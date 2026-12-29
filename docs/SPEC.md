@@ -8,7 +8,7 @@ TALOS core repo.
 
 ---
 
-## 2. Fleet shape (fixed constants — sim and transcripts must agree exactly)
+## 2. Fleet shape (fixed constants - sim and transcripts must agree exactly)
 
 Three hosts (canary + a 2-host ring containing one HA pair):
 
@@ -32,7 +32,7 @@ the breach surfaces only after promotion to ring1 → fleet-scale rollback.
 
 ---
 
-## 3. Event envelope (THE shared shape — SSE frames and transcript `events[]` are identical)
+## 3. Event envelope (THE shared shape - SSE frames and transcript `events[]` are identical)
 
 Every streamed/recorded event is one JSON object:
 
@@ -86,7 +86,7 @@ The front-end MUST handle every type above. Unknown types render as a generic fe
   "id": "s1",
   "name": "Clean rollout",
   "summary": "Routine update deploys canary→ring with a clean soak. Fleet ends green.",
-  "moment": "the happy path — every gate passes",
+  "moment": "the happy path - every gate passes",
   "events": [ <event>, <event>, ... ],
   "audit_records": [
     { "id": 1, "action": "deploy TALOS-CANARY 2.1.3 -> 2.1.4", "actor": "executor", "ts": "2026-07-02T15:00:01Z" }
@@ -95,7 +95,7 @@ The front-end MUST handle every type above. Unknown types render as a generic fe
 ```
 
 - `events[]`: ordered by `seq`, conform to §3. First event SHOULD be `topology`; last SHOULD be `done`.
-- `audit_records[]`: append-only list. Authors provide only `{id, action, actor, ts}` —
+- `audit_records[]`: append-only list. Authors provide only `{id, action, actor, ts}` -
   the server computes the hash chain (§6), so hashes are NOT stored in the file.
 - An event with `type:"approval_required"` is an interactive gate: in replay, the player
   pauses there until the viewer clicks Approve.
@@ -129,17 +129,17 @@ Scenario content requirements (each transcript must actually demonstrate its mom
 |--------|------|---------|
 | GET | `/healthz` | `{"status":"ok"}` (container health check) |
 | GET | `/api/scenarios` | `[ {id, name, summary, moment} ]` (from replays/*.json) |
-| GET | `/api/scenarios/{id}` | full transcript JSON (§4) — replay is client-paced |
+| GET | `/api/scenarios/{id}` | full transcript JSON (§4) - replay is client-paced |
 | GET | `/api/audit/{id}` | `{ "records": [ {id, action, actor, ts, prev_hash, hash} ] }` (server-computed chain) |
-| GET | `/api/audit/{id}/verify` | `{ "ok": true, "broken_at": null }` — recompute chain, report integrity |
-| GET | `/api/audit/{id}/verify?tamper={record_id}` | `{ "ok": false, "broken_at": <record_id> }` — server flips that record's `action`, recomputes, reports first broken link |
+| GET | `/api/audit/{id}/verify` | `{ "ok": true, "broken_at": null }` - recompute chain, report integrity |
+| GET | `/api/audit/{id}/verify?tamper={record_id}` | `{ "ok": false, "broken_at": <record_id> }` - server flips that record's `action`, recomputes, reports first broken link |
 | GET | `/api/live/status` | `{ "enabled": bool, "spend": float, "cap": float, "remaining_runs_session": int, "busy": bool }` |
 | POST | `/api/live/run` | body `{ "directive": str }` → guardrail checks (§9). On accept: `{ "run_id": str }`. On refusal: HTTP 429/403 with `{ "reason": str, "fallback_scenario": str }` |
 | GET | `/api/live/{run_id}/stream` | **SSE** stream of §3 events as the live agents produce them; terminates after a `done` event |
 
 SSE framing: each frame is `event: message` with `data: <json of one §3 event>`. Use
 `sse-starlette`'s `EventSourceResponse`. Heartbeat comment every 15s. Replay mode does NOT
-use SSE — it fetches the full transcript and paces client-side (this is why replay has zero
+use SSE - it fetches the full transcript and paces client-side (this is why replay has zero
 runtime deps and cannot fall over).
 
 Static: mount `static/` so `GET /` serves `index.html`, plus `/style.css`, `/app.js`.
@@ -165,7 +165,7 @@ tactile without needing the real M3 SQLite audit log.
 
 ---
 
-## 7. Tool interface (the agent↔fleet swap point — `tools/`)
+## 7. Tool interface (the agent↔fleet swap point - `tools/`)
 
 `tools/__init__.py` exposes `get_backend(name: str) -> FleetBackend` where `name` comes from
 env `SANDBOX_BACKEND` (default `"sim"`). A `FleetBackend` is any object providing these
@@ -187,7 +187,7 @@ evaluate_gate(host: str, gate: str) -> dict       # delegates to tools.gates.eva
   healthy build → metrics steady; `2.1.5` → regression curve after `REGRESSION_DELAY_S`.
 - `get_health` samples the trajectory at current sim-time, adds small bounded noise, derives
   `health` color from the gate thresholds (green=pass, amber=approaching, red=fail).
-- `evaluate_gate` imports and calls `tools.gates.evaluate` — identical code path to the real
+- `evaluate_gate` imports and calls `tools.gates.evaluate` - identical code path to the real
   system (gate eval does not care whether metrics are real or simulated).
 - Soak compression: expose a speed factor (env `SIM_SPEED`, default 12) so a 120s soak
   completes in ~10s of wall time. The video shows real timing; the sandbox compresses.
@@ -214,12 +214,12 @@ def evaluate(gate: str, metrics: dict) -> dict:
 
 A metric violates if memory_mb > max, http_health != require_http, eventlog_errors > max,
 or service_state != require_service. `result="pass"` iff `violations == []`. Pure function,
-no I/O — directly unit-testable. Health-color helper may live here or in sim_backend, but the
+no I/O - directly unit-testable. Health-color helper may live here or in sim_backend, but the
 pass/fail boundary is exactly these thresholds.
 
 ---
 
-## 9. Live mode & guardrails (`app/live.py`) — MANDATORY, all of them
+## 9. Live mode & guardrails (`app/live.py`) - MANDATORY, all of them
 
 A public endpoint backed by a personal OpenAI key is a real cost/abuse surface. `live.py`
 owns an in-process `LiveGate` (single instance) enforcing, on every `POST /api/live/run`:
@@ -231,7 +231,7 @@ owns an in-process `LiveGate` (single instance) enforcing, on every `POST /api/l
 4. **Input bounds**: reject `directive` longer than `LIVE_MAX_DIRECTIVE_CHARS` (env, default `500`); strip control chars.
 5. **Concurrency guard**: at most ONE live run in flight (`busy` flag / lock); concurrent requests are refused, not queued past a small bound.
 6. **Key safety**: read `OPENAI_API_KEY` from env only; never log it, never send it to the client; if unset, live mode reports `enabled:false` and the UI hides the live box.
-7. **Blast containment**: live agents are wired ONLY to the sim backend — a hostile prompt can at worst produce a weird plan against fake hosts.
+7. **Blast containment**: live agents are wired ONLY to the sim backend - a hostile prompt can at worst produce a weird plan against fake hosts.
 
 Spend accounting: after each run, add an estimate from token usage (or a flat per-run
 estimate if usage is unavailable). The gate is fail-safe: any uncertainty → refuse to live,
@@ -266,24 +266,24 @@ Single dark page, vanilla HTML/CSS/JS (no build step). Components:
 - **Controls**: Step (next event), Play, Pause, Restart, and a Fast-forward/soak-skip. Replay
   is paced client-side from event `t` deltas (clamp long soaks; FF collapses them).
 - **Approve button**: appears on `approval_required`; clicking advances past the gate (replay)
-  or POSTs approval (not required for replay—local advance is fine). Disabled otherwise.
+  or POSTs approval (not required for replay-local advance is fine). Disabled otherwise.
 - **Soak timer**: visible countdown driven by `soak` events.
 - **Live box**: a text input + "Run live" button, gated behind a clear affordance
-  `Live — calls a real model, ~20s`. Calls `POST /api/live/run`; on accept, opens the SSE
+  `Live - calls a real model, ~20s`. Calls `POST /api/live/run`; on accept, opens the SSE
   stream and feeds the SAME renderer. On refusal, shows the returned reason and offers the
   fallback scenario. Hidden entirely when `/api/live/status` reports `enabled:false`.
 - **Audit panel**: lists audit records for the current scenario; a `Verify` button →
   `/api/audit/{id}/verify` (shows chain OK); a `Tamper a record` control → calls verify with
   `?tamper=K` and shows the chain FAILING at record K, highlighting the broken link.
 - **Mode label**: always shows whether the feed is `Scripted scenario` or
-  `Live — real model against the simulated fleet`.
+  `Live - real model against the simulated fleet`.
 
 Robustness bar: "can't fall over when mashed." Guard every fetch; never throw on an unknown
 event type; the replay path must work with the API up and the model/network down.
 
 ---
 
-## 11. Environment variables (single list — .env.example must contain all)
+## 11. Environment variables (single list - .env.example must contain all)
 
 | var | default | meaning |
 |-----|---------|---------|
@@ -305,7 +305,7 @@ event type; the replay path must work with the API up and the model/network down
 ## 12. Conventions
 
 - Python 3.12, type hints, pydantic v2, `async def` for FastAPI handlers. Standard library
-  `hashlib` for the audit chain. No database — transcripts are JSON files, audit chain is
+  `hashlib` for the audit chain. No database - transcripts are JSON files, audit chain is
   computed on the fly.
 - Determinism: replay is fully deterministic. Sim noise is small and bounded; gate boundaries
   are crisp so demos are repeatable.

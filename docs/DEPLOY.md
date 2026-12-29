@@ -26,7 +26,7 @@ talos.<yourdomain>.   A   <VPS_PUBLIC_IP>
 ```
 
 (If the VPS has an IPv6 address, add the matching `AAAA` record too.) Wait for it to
-resolve before bringing the stack up — Caddy's automatic TLS depends on the name pointing at
+resolve before bringing the stack up - Caddy's automatic TLS depends on the name pointing at
 the box so the ACME challenge can complete:
 
 ```bash
@@ -60,7 +60,7 @@ LIVE_MODE_ENABLED=false
 
 The remaining variables (`SIM_SPEED`, `REGRESSION_DELAY_S`, the live caps, `OPENAI_MODEL`,
 etc.) have correct defaults in `.env.example` and the contract's §11 table. **Never commit
-`.env`** — it is in `.gitignore`.
+`.env`** - it is in `.gitignore`.
 
 `TALOS_DOMAIN` is consumed by the Caddyfile (it is the site address Caddy gets a cert for),
 so it must match the DNS A record exactly.
@@ -74,7 +74,7 @@ docker compose up -d --build
 ```
 
 This builds the app image (`python:3.12-slim`, installs `requirements.txt`, runs uvicorn) and
-starts two services — the app and Caddy — on one network. Caddy reverse-proxies
+starts two services - the app and Caddy - on one network. Caddy reverse-proxies
 `talos.<yourdomain>` to the app and **provisions a TLS certificate automatically** on first
 request via Let's Encrypt. The first HTTPS hit may take a few seconds while the cert is
 issued; after that it is cached on a Docker volume and renews itself.
@@ -132,7 +132,7 @@ LIVE_MODE_ENABLED=true
 OPENAI_API_KEY=sk-...               # read from env only; never logged, never sent to client
 OPENAI_MODEL=gpt-4o-mini            # default is fine
 
-# Guardrail caps — keep these conservative on a public box:
+# Guardrail caps - keep these conservative on a public box:
 LIVE_BUDGET_CAP=25.0                # USD hard cap; at cap the gate falls back to replay
 LIVE_RUNS_PER_HOUR=20               # global accepted runs/hour across all callers
 LIVE_RUNS_PER_SESSION=3             # per-session cap
@@ -150,13 +150,13 @@ curl -s https://talos.<yourdomain>/api/live/status
 The `LiveGate` enforces, on every `POST /api/live/run`: the global budget kill-switch, the
 global and per-session rate limits, the directive length bound (with control chars stripped),
 and a single-run concurrency lock. Any refusal returns a reason **and** a `fallback_scenario`
-so the visitor still gets a scripted scenario instead of an error. The gate is fail-safe — any
+so the visitor still gets a scripted scenario instead of an error. The gate is fail-safe - any
 uncertainty about spend or capacity means it refuses to go live and falls back to replay.
 
 **Key hygiene:** the key lives only in the VPS `.env` (which is gitignored and not baked into
 the image). It is never written to logs and never returned to the client. If you rotate it,
 update `.env` and `docker compose up -d` again. To turn live mode back off, set
-`LIVE_MODE_ENABLED=false` (or remove the key) and recreate — the UI hides the live box again.
+`LIVE_MODE_ENABLED=false` (or remove the key) and recreate - the UI hides the live box again.
 
 ---
 
@@ -167,7 +167,7 @@ update `.env` and `docker compose up -d` again. To turn live mode back off, set
 - **The replay path has no external dependencies.** Transcripts are JSON files baked into the
   image and the audit chain is computed in-process with `hashlib`. There is no database, no
   outbound network call, and no API key needed for replay. So the scripted demo stays up
-  **regardless** of OpenAI API state, rate limits, or network weather — the path that can
+  **regardless** of OpenAI API state, rate limits, or network weather - the path that can
   call out (live mode) is exactly the path that is optional and gated.
 - **Health check.** `/healthz` returns `{"status":"ok"}`; wire it into compose's healthcheck
   and/or your uptime monitor.
