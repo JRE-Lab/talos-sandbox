@@ -1,10 +1,8 @@
-"""TALOS Sandbox — application package.
+"""TALOS Sandbox application package.
 
-A judge-facing demo of the real TALOS multi-agent rollout system driven against a
-**simulated fleet**. Default mode is replay (recorded real-agent runs, zero external
-deps); optional mode is live (real OpenAI agents against the sim fleet, guardrailed).
-
-The honesty rule is load-bearing: the fleet is simulated, the agents are real.
+An interactive demo of the TALOS rollout flow against a simulated fleet. The default
+mode plays scripted scenarios. Optional live mode calls OpenAI through a reference
+adapter; it does not run the agent code from the TALOS core repo.
 """
 
 __version__ = "1.0.0"

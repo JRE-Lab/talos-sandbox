@@ -1,4 +1,4 @@
-"""Real WinRM fleet backend — placeholder (CONTRACT §7).
+"""Real WinRM fleet backend — placeholder (SPEC §7).
 
 The real WinRM transport lives in the TALOS core repo; the sandbox never talks
 to real hosts. This class exists so the fleet-backend swap point is visible and

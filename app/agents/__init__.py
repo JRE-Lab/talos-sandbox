@@ -222,7 +222,7 @@ async def run_live(directive: str, backend: Any, emit: EmitFn) -> None:
             return
         except Exception as exc:  # pragma: no cover - defensive
             # Reference adapter blew up mid-run: surface it honestly, then fall
-            # through to the deterministic path so the judge still sees a run.
+            # through to the deterministic path so the visitor still sees a run.
             await em.send(
                 "narration",
                 "system",

@@ -1,76 +1,14 @@
-# TALOS Sandbox — BUILD CONTRACT (authoritative)
+# TALOS Sandbox specification
 
-This file is the single source of truth for every component. Every module, transcript,
-and the front-end must conform to the exact names, shapes, and routes below. When in
-doubt, this file wins over prose in `TALOS_SANDBOX.md`.
+Names, data shapes and routes used by the backend, the scenario files and the dashboard.
 
-The product: a single-page dashboard + FastAPI backend that lets a hackathon judge drive
-a demo of the real TALOS multi-agent rollout system against a **simulated fleet**.
-Default mode is **replay** (recorded real-agent runs, zero external deps, bulletproof).
-Optional mode is **live** (real OpenAI agents against the sim fleet, heavily guardrailed).
-
-The honesty rule is load-bearing: the fleet is simulated, the agents are real. Say so,
-visibly, everywhere. A persistent `SANDBOX — simulated fleet · real agents` badge and a
-"Watch it run on real VMs → [video]" link must be present on the dashboard.
-
-This is the **OpenAI** Agentic AI Hackathon — the live agent layer uses the OpenAI API,
-not any other provider.
+The fleet is simulated. The curated scenarios are scripted. Optional live mode calls a real
+OpenAI model through a reference adapter in this repo. It does not run the agent code from the
+TALOS core repo.
 
 ---
 
-## 1. Repository layout & file ownership
-
-```
-TALOS-Sandbox/
-├── README.md                    [G]  what it is, quickstart, modes, honesty note
-├── CONTRACT.md                  [me] this file (already written — do not modify)
-├── DEPLOY.md                    [G]  VPS runbook (Docker, Caddy, TLS, env)
-├── AT-HOME.md                   [G]  what to wire before shipping (real agents, video URL, domain)
-├── docker-compose.yml           [F]  app + caddy, one stack
-├── Dockerfile                   [F]  python:3.12-slim, install reqs, run uvicorn
-├── Caddyfile                    [F]  reverse proxy + automatic HTTPS to talos.<domain>
-├── requirements.txt             [F]  fastapi, uvicorn[standard], pydantic>=2, openai>=1.40, sse-starlette, python-dotenv, pytest
-├── .env.example                 [F]  every env var referenced anywhere, with safe defaults
-├── .gitignore                   [F]  .env, __pycache__, *.pyc, .pytest_cache, venv
-├── Makefile                     [F]  dev/run/test/record/up/down targets
-├── app/
-│   ├── __init__.py              [B]
-│   ├── main.py                  [B]  FastAPI app: routes, static mount, SSE, scenarios, audit, live gate, healthz
-│   ├── replay.py                [B]  load+validate transcripts; audit hash-chain compute/verify
-│   ├── live.py                  [C]  live-run orchestration + ALL §9 guardrails
-│   ├── models.py                [A]  pydantic models for events, transcripts, host state, gate results
-│   └── agents/
-│       ├── __init__.py          [C]  agent interface + run_live(directive, backend, emit) entrypoint
-│       └── reference_openai.py  [C]  reference OpenAI Planner/Critic/Monitor/Executor (the SWAP POINT)
-├── tools/                       ← the fleet-backend swap point (spec §2)
-│   ├── __init__.py              [A]  get_backend(name) selector
-│   ├── sim_backend.py           [A]  SimFleet + the typed tool functions (sandbox)
-│   ├── winrm_backend.py         [A]  placeholder — real impl lives in the TALOS core repo
-│   └── gates.py                 [A]  deterministic gate evaluation (shared with real system)
-├── replays/
-│   ├── s1_clean_rollout.json    [E]
-│   ├── s2_block_bad_plan.json   [E]
-│   ├── s3_catch_regression.json [E]
-│   ├── s3b_escape_to_ring.json  [E]
-│   └── s4_verify_audit.json     [E]
-├── static/
-│   ├── index.html               [D]
-│   ├── style.css                [D]
-│   └── app.js                   [D]
-├── scripts/
-│   └── record_replays.py        [C]  run real agents vs sim, dump transcripts to replays/
-└── tests/
-    ├── test_gates.py            [A]
-    ├── test_sim_backend.py      [A]
-    └── test_replay_schema.py    [B]
-```
-
-Letters = the build agent that owns each file. Agents write ONLY their files. Cross-module
-references are resolved at runtime via the signatures below, so parallel authoring is safe.
-
----
-
-## 2. Fleet shape (fixed constants — sim and transcripts must agree exactly)
+## 2. Fleet shape (fixed constants - sim and transcripts must agree exactly)
 
 Three hosts (canary + a 2-host ring containing one HA pair):
 
@@ -94,7 +32,7 @@ the breach surfaces only after promotion to ring1 → fleet-scale rollback.
 
 ---
 
-## 3. Event envelope (THE shared shape — SSE frames and transcript `events[]` are identical)
+## 3. Event envelope (THE shared shape - SSE frames and transcript `events[]` are identical)
 
 Every streamed/recorded event is one JSON object:
 
@@ -148,7 +86,7 @@ The front-end MUST handle every type above. Unknown types render as a generic fe
   "id": "s1",
   "name": "Clean rollout",
   "summary": "Routine update deploys canary→ring with a clean soak. Fleet ends green.",
-  "moment": "the happy path — every gate passes",
+  "moment": "the happy path - every gate passes",
   "events": [ <event>, <event>, ... ],
   "audit_records": [
     { "id": 1, "action": "deploy TALOS-CANARY 2.1.3 -> 2.1.4", "actor": "executor", "ts": "2026-07-02T15:00:01Z" }
@@ -157,10 +95,10 @@ The front-end MUST handle every type above. Unknown types render as a generic fe
 ```
 
 - `events[]`: ordered by `seq`, conform to §3. First event SHOULD be `topology`; last SHOULD be `done`.
-- `audit_records[]`: append-only list. Authors provide only `{id, action, actor, ts}` —
+- `audit_records[]`: append-only list. Authors provide only `{id, action, actor, ts}` -
   the server computes the hash chain (§6), so hashes are NOT stored in the file.
 - An event with `type:"approval_required"` is an interactive gate: in replay, the player
-  pauses there until the judge clicks Approve.
+  pauses there until the viewer clicks Approve.
 
 Scenario content requirements (each transcript must actually demonstrate its moment):
 - **s1 Clean rollout**: directive(routine 2.1.4) → topology → plan(canary→ring1, soak) →
@@ -191,17 +129,17 @@ Scenario content requirements (each transcript must actually demonstrate its mom
 |--------|------|---------|
 | GET | `/healthz` | `{"status":"ok"}` (container health check) |
 | GET | `/api/scenarios` | `[ {id, name, summary, moment} ]` (from replays/*.json) |
-| GET | `/api/scenarios/{id}` | full transcript JSON (§4) — replay is client-paced |
+| GET | `/api/scenarios/{id}` | full transcript JSON (§4) - replay is client-paced |
 | GET | `/api/audit/{id}` | `{ "records": [ {id, action, actor, ts, prev_hash, hash} ] }` (server-computed chain) |
-| GET | `/api/audit/{id}/verify` | `{ "ok": true, "broken_at": null }` — recompute chain, report integrity |
-| GET | `/api/audit/{id}/verify?tamper={record_id}` | `{ "ok": false, "broken_at": <record_id> }` — server flips that record's `action`, recomputes, reports first broken link |
+| GET | `/api/audit/{id}/verify` | `{ "ok": true, "broken_at": null }` - recompute chain, report integrity |
+| GET | `/api/audit/{id}/verify?tamper={record_id}` | `{ "ok": false, "broken_at": <record_id> }` - server flips that record's `action`, recomputes, reports first broken link |
 | GET | `/api/live/status` | `{ "enabled": bool, "spend": float, "cap": float, "remaining_runs_session": int, "busy": bool }` |
 | POST | `/api/live/run` | body `{ "directive": str }` → guardrail checks (§9). On accept: `{ "run_id": str }`. On refusal: HTTP 429/403 with `{ "reason": str, "fallback_scenario": str }` |
 | GET | `/api/live/{run_id}/stream` | **SSE** stream of §3 events as the live agents produce them; terminates after a `done` event |
 
 SSE framing: each frame is `event: message` with `data: <json of one §3 event>`. Use
 `sse-starlette`'s `EventSourceResponse`. Heartbeat comment every 15s. Replay mode does NOT
-use SSE — it fetches the full transcript and paces client-side (this is why replay has zero
+use SSE - it fetches the full transcript and paces client-side (this is why replay has zero
 runtime deps and cannot fall over).
 
 Static: mount `static/` so `GET /` serves `index.html`, plus `/style.css`, `/app.js`.
@@ -227,7 +165,7 @@ tactile without needing the real M3 SQLite audit log.
 
 ---
 
-## 7. Tool interface (the agent↔fleet swap point — `tools/`)
+## 7. Tool interface (the agent↔fleet swap point - `tools/`)
 
 `tools/__init__.py` exposes `get_backend(name: str) -> FleetBackend` where `name` comes from
 env `SANDBOX_BACKEND` (default `"sim"`). A `FleetBackend` is any object providing these
@@ -249,7 +187,7 @@ evaluate_gate(host: str, gate: str) -> dict       # delegates to tools.gates.eva
   healthy build → metrics steady; `2.1.5` → regression curve after `REGRESSION_DELAY_S`.
 - `get_health` samples the trajectory at current sim-time, adds small bounded noise, derives
   `health` color from the gate thresholds (green=pass, amber=approaching, red=fail).
-- `evaluate_gate` imports and calls `tools.gates.evaluate` — identical code path to the real
+- `evaluate_gate` imports and calls `tools.gates.evaluate` - identical code path to the real
   system (gate eval does not care whether metrics are real or simulated).
 - Soak compression: expose a speed factor (env `SIM_SPEED`, default 12) so a 120s soak
   completes in ~10s of wall time. The video shows real timing; the sandbox compresses.
@@ -276,24 +214,24 @@ def evaluate(gate: str, metrics: dict) -> dict:
 
 A metric violates if memory_mb > max, http_health != require_http, eventlog_errors > max,
 or service_state != require_service. `result="pass"` iff `violations == []`. Pure function,
-no I/O — directly unit-testable. Health-color helper may live here or in sim_backend, but the
+no I/O - directly unit-testable. Health-color helper may live here or in sim_backend, but the
 pass/fail boundary is exactly these thresholds.
 
 ---
 
-## 9. Live mode & guardrails (`app/live.py`) — MANDATORY, all of them
+## 9. Live mode & guardrails (`app/live.py`) - MANDATORY, all of them
 
 A public endpoint backed by a personal OpenAI key is a real cost/abuse surface. `live.py`
 owns an in-process `LiveGate` (single instance) enforcing, on every `POST /api/live/run`:
 
 1. **Global budget kill-switch**: track cumulative estimated USD spend; if `spend >= LIVE_BUDGET_CAP`
-   (env, default `25.0`), refuse with `fallback_scenario` (graceful → judge gets a replay).
+   (env, default `25.0`), refuse with `fallback_scenario` (the visitor gets a scripted scenario).
 2. **Global rate limit**: at most `LIVE_RUNS_PER_HOUR` (env, default `20`) accepted runs/hour across all callers.
 3. **Per-session limit**: a session cookie/id gets at most `LIVE_RUNS_PER_SESSION` (env, default `3`) runs.
 4. **Input bounds**: reject `directive` longer than `LIVE_MAX_DIRECTIVE_CHARS` (env, default `500`); strip control chars.
 5. **Concurrency guard**: at most ONE live run in flight (`busy` flag / lock); concurrent requests are refused, not queued past a small bound.
 6. **Key safety**: read `OPENAI_API_KEY` from env only; never log it, never send it to the client; if unset, live mode reports `enabled:false` and the UI hides the live box.
-7. **Blast containment**: live agents are wired ONLY to the sim backend — a hostile prompt can at worst produce a weird plan against fake hosts.
+7. **Blast containment**: live agents are wired ONLY to the sim backend - a hostile prompt can at worst produce a weird plan against fake hosts.
 
 Spend accounting: after each run, add an estimate from token usage (or a flat per-run
 estimate if usage is unavailable). The gate is fail-safe: any uncertainty → refuse to live,
@@ -315,7 +253,7 @@ clearly labeled the SWAP POINT for the real TALOS agents. It must degrade gracef
 ## 10. Front-end behavior contract (`static/`)
 
 Single dark page, vanilla HTML/CSS/JS (no build step). Components:
-- **Header**: title, persistent badge `SANDBOX — simulated fleet · real agents`, and a
+- **Header**: title, persistent badge `SANDBOX: simulated fleet, scripted scenarios`, and a
   prominent link `Watch it run on real VMs → [video]` (href = env-injected or a clear
   `REPLACE_WITH_VIDEO_URL` placeholder).
 - **Scenario picker**: buttons for s1, s2, s3, s3b, s4 (name + one-line moment).
@@ -328,24 +266,24 @@ Single dark page, vanilla HTML/CSS/JS (no build step). Components:
 - **Controls**: Step (next event), Play, Pause, Restart, and a Fast-forward/soak-skip. Replay
   is paced client-side from event `t` deltas (clamp long soaks; FF collapses them).
 - **Approve button**: appears on `approval_required`; clicking advances past the gate (replay)
-  or POSTs approval (not required for replay—local advance is fine). Disabled otherwise.
+  or POSTs approval (not required for replay-local advance is fine). Disabled otherwise.
 - **Soak timer**: visible countdown driven by `soak` events.
 - **Live box**: a text input + "Run live" button, gated behind a clear affordance
-  `Live — calls a real model, ~20s`. Calls `POST /api/live/run`; on accept, opens the SSE
+  `Live - calls a real model, ~20s`. Calls `POST /api/live/run`; on accept, opens the SSE
   stream and feeds the SAME renderer. On refusal, shows the returned reason and offers the
   fallback scenario. Hidden entirely when `/api/live/status` reports `enabled:false`.
 - **Audit panel**: lists audit records for the current scenario; a `Verify` button →
   `/api/audit/{id}/verify` (shows chain OK); a `Tamper a record` control → calls verify with
   `?tamper=K` and shows the chain FAILING at record K, highlighting the broken link.
-- **Mode label**: always shows whether the feed is `Replaying a recorded run` or
-  `Live — real model against the simulated fleet`.
+- **Mode label**: always shows whether the feed is `Scripted scenario` or
+  `Live - real model against the simulated fleet`.
 
 Robustness bar: "can't fall over when mashed." Guard every fetch; never throw on an unknown
 event type; the replay path must work with the API up and the model/network down.
 
 ---
 
-## 11. Environment variables (single list — .env.example must contain all)
+## 11. Environment variables (single list - .env.example must contain all)
 
 | var | default | meaning |
 |-----|---------|---------|
@@ -359,7 +297,7 @@ event type; the replay path must work with the API up and the model/network down
 | `LIVE_RUNS_PER_HOUR` | `20` | global accepted live runs/hour |
 | `LIVE_RUNS_PER_SESSION` | `3` | per-session live runs |
 | `LIVE_MAX_DIRECTIVE_CHARS` | `500` | input bound |
-| `VIDEO_URL` | `REPLACE_WITH_VIDEO_URL` | demo video link injected into the page |
+| `VIDEO_URL` | (unset) | optional demo video link; hidden when unset |
 | `TALOS_DOMAIN` | `talos.example.com` | subdomain for Caddy TLS |
 
 ---
@@ -367,11 +305,9 @@ event type; the replay path must work with the API up and the model/network down
 ## 12. Conventions
 
 - Python 3.12, type hints, pydantic v2, `async def` for FastAPI handlers. Standard library
-  `hashlib` for the audit chain. No database — transcripts are JSON files, audit chain is
+  `hashlib` for the audit chain. No database - transcripts are JSON files, audit chain is
   computed on the fly.
 - Determinism: replay is fully deterministic. Sim noise is small and bounded; gate boundaries
   are crisp so demos are repeatable.
-- Every file an agent writes must be syntactically complete and import-consistent with the
-  signatures in this contract. No placeholders except the explicitly-named swap points
-  (`winrm_backend.py`, the real-agents TODO in `reference_openai.py`, `VIDEO_URL`).
+- Known placeholders: `winrm_backend.py` and the adapter in `reference_openai.py`.
 - Keep it shippable: `docker compose up` must serve the replay sandbox with no secrets set.

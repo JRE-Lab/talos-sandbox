@@ -111,8 +111,12 @@
   // --------------------------------------------------------------------------
   function initVideoLink() {
     try {
-      var url = (typeof window !== "undefined" && window.VIDEO_URL) || "REPLACE_WITH_VIDEO_URL";
-      if (el.videoLink) { el.videoLink.setAttribute("href", url); }
+      var url = (typeof window !== "undefined" && window.VIDEO_URL) || "";
+      var isSet = /^https?:\/\//.test(url);
+      if (el.videoLink) {
+        el.videoLink.hidden = !isSet;
+        if (isSet) { el.videoLink.setAttribute("href", url); }
+      }
     } catch (e) { /* non-fatal */ }
   }
 
@@ -210,7 +214,7 @@
     if (type === "approval_required") {
       state.awaitingApproval = true;
       enableApprove(true);
-      pause(); // hold here until the judge clicks Approve (replay) or live advances
+      pause(); // hold here until the viewer clicks Approve (replay) or live advances
       if (el.coach) {
         el.coach.innerHTML = 'Playback is <b>paused at a human gate</b> &mdash; you are the operator. ' +
           'Click the green <b>&#10004; Approve</b> button below the feed to promote the ring.';
@@ -519,7 +523,7 @@
       el.modeLabel.textContent = "Live — real model against the simulated fleet";
       el.modeLabel.className = "mode-label mode-live";
     } else {
-      el.modeLabel.textContent = "Replaying a recorded run";
+      el.modeLabel.textContent = "Scripted scenario";
       el.modeLabel.className = "mode-label mode-replay";
     }
   }

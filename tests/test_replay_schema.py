@@ -1,6 +1,6 @@
-"""Schema + audit-chain tests for the recorded transcripts (``replays/*.json``).
+"""Schema + audit-chain tests for the scripted transcripts (``replays/*.json``).
 
-For each transcript these tests assert the CONTRACT §3/§4 invariants:
+For each transcript these tests assert the SPEC §3/§4 invariants:
   * it validates (against ``app.models`` when available, else structurally);
   * the first event is ``topology`` and the last is ``done``;
   * every event ``type`` is one the contract defines (§3);

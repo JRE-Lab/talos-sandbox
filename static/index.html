@@ -3,12 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TALOS Sandbox — simulated fleet · real agents</title>
+  <title>TALOS Sandbox | simulated fleet</title>
   <link rel="stylesheet" href="style.css" />
-  <!--
-    VIDEO_URL injection point. DEPLOY may rewrite this script tag to set the real link.
-    The front-end reads window.VIDEO_URL and falls back to the placeholder otherwise.
-  -->
+  <!-- The server replaces this placeholder when VIDEO_URL is set. The link stays hidden otherwise. -->
   <script>
     window.VIDEO_URL = window.VIDEO_URL || "REPLACE_WITH_VIDEO_URL";
   </script>
@@ -21,10 +18,10 @@
         <span class="brand-sub">Sandbox</span>
       </div>
       <span class="brand-tagline">Self-verifying fleet deployments</span>
-      <span id="sandbox-badge" class="badge-sandbox" title="The fleet is simulated. The agents are real.">SANDBOX — simulated fleet · real agents</span>
+      <span id="sandbox-badge" class="badge-sandbox" title="The fleet is simulated and these scenarios are scripted.">SANDBOX: simulated fleet, scripted scenarios</span>
     </div>
     <div class="topbar-right">
-      <a id="video-link" class="video-link" href="REPLACE_WITH_VIDEO_URL" target="_blank" rel="noopener noreferrer">
+      <a id="video-link" class="video-link" href="#" hidden target="_blank" rel="noopener noreferrer">
         Watch it run on real VMs <span class="arrow">→</span> <span class="video-tag">[video]</span>
       </a>
     </div>
@@ -41,7 +38,7 @@
       <div class="panel" id="panel-scenarios">
         <div class="panel-head">
           <h2>Scenarios</h2>
-          <span class="panel-hint">recorded real-agent runs</span>
+          <span class="panel-hint">scripted</span>
         </div>
         <div id="scenario-list" class="scenario-list">
           <!-- scenario buttons injected here -->
@@ -82,7 +79,7 @@
         <div class="panel-head feed-head">
           <div class="feed-head-left">
             <h2>Reasoning &amp; events</h2>
-            <span id="mode-label" class="mode-label mode-replay">Replaying a recorded run</span>
+            <span id="mode-label" class="mode-label mode-replay">Scripted scenario</span>
           </div>
           <div class="feed-head-right">
             <span id="soak-timer" class="soak-timer" hidden>
@@ -134,7 +131,7 @@
   </main>
 
   <footer class="footer">
-    <span>TALOS Sandbox · default mode is replay (zero external deps). Live mode is real OpenAI agents against the simulated fleet.</span>
+    <span>TALOS Sandbox · Scenarios are scripted and the fleet is simulated. Optional live mode calls an OpenAI model.</span>
   </footer>
 
   <script src="app.js"></script>

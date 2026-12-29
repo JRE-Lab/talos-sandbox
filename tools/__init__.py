@@ -1,4 +1,4 @@
-"""Fleet-backend swap point (CONTRACT §7).
+"""Fleet-backend swap point (SPEC §7).
 
 The agent layer acts only through a typed, allowlisted tool surface
 (``get_fleet_topology``, ``get_health``, ``capture_baseline``,

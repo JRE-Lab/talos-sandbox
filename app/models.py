@@ -1,4 +1,4 @@
-"""Pydantic v2 models (CONTRACT §3, §4, §7, §8).
+"""Pydantic v2 models (SPEC §3, §4, §7, §8).
 
 These models describe the shared shapes that flow between the backend, the
 transcripts, and the front-end:

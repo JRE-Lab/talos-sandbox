@@ -1,4 +1,4 @@
-"""Simulated fleet backend (CONTRACT §2, §7).
+"""Simulated fleet backend (SPEC §2, §7).
 
 ``SimFleet`` is an in-memory model of the same fleet shape as the real TALOS
 lab: a canary plus a 2-host ring containing one HA pair. It implements the
@@ -26,7 +26,7 @@ from typing import Any, Callable, Optional
 from tools import gates as gates_module
 
 # ---------------------------------------------------------------------------
-# Fixed fleet constants (CONTRACT §2). Sim and transcripts must agree exactly.
+# Fixed fleet constants (SPEC §2). Sim and transcripts must agree exactly.
 # ---------------------------------------------------------------------------
 
 BASELINE_VERSION = "2.1.3"
@@ -42,13 +42,13 @@ FLEET_LAYOUT: list[dict[str, Any]] = [
      "role": "production, HA pair member B"},
 ]
 
-# Baseline healthy metrics (CONTRACT §2).
+# Baseline healthy metrics (SPEC §2).
 BASELINE_MEMORY_MB = 820          # ~ 780-860
 BASELINE_HTTP = 200
 BASELINE_EVENTLOG = 1             # in 0..2
 BASELINE_SERVICE = "Running"
 
-# Regression target envelope (CONTRACT §2).
+# Regression target envelope (SPEC §2).
 REGRESSION_MEMORY_TARGET = 1900   # memory_mb climbs toward ~1900
 REGRESSION_HTTP_BAD = 500         # http_health flips 200 -> 500
 REGRESSION_EVENTLOG_PEAK = 14     # climbs past the gate threshold (5)

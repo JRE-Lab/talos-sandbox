@@ -527,7 +527,7 @@ async def _fail(em: Any, reason: str) -> None:
         "system",
         "Live mode error",
         f"The live agent could not complete: {reason}. "
-        "Falling back — try a recorded scenario for a guaranteed run.",
+        "Falling back — try a scripted scenario for a guaranteed run.",
         {"text": reason},
         dt=0.2,
     )
